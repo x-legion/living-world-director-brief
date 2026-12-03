@@ -1,87 +1,63 @@
-# Living World — Director Brief & Tested Toolkits
+# Living World — Director Brief (completion-first edition)
 
-The source-of-truth instruction set and verified building blocks for generating a **90-second, single-file animated film**: one living world with its own physics, pulse and rules, where 15–20 scenes are places and states of that world rather than slides.
+The instruction set for generating a **90-second, single-file animated film**: one living world with its own physics, pulse and rules, where 15–20 scenes are places and states of that world rather than slides.
 
-This repo does **not** contain a finished video. It contains the brief a video-generating agent must obey, the loader prompt that hands it an idea, and the small helper libraries that have been compiled, executed and tested so the generated page stays deterministic and renderable.
+This repo does **not** contain a finished video. It contains the brief a video-generating agent must obey, the loader prompt that hands it an idea, the ledger that proves the brief still says what it must, and the test for the calibration page. The tested code lives **inside the brief's appendices** — the standalone `.js` copies from the previous revision were removed because they no longer matched those appendices.
 
-## How the pieces fit together
-
-```
-loader_prompt.txt  ──fill {{IDEA}} / {{BRIEF_URL}}──▶  director_brief.md
-                                                       │
-                     Appendix A ───────────────────────▶ kit.js
-                     Appendix D ───────────────────────▶ shaderkit.js
-                     Appendix E ───────────────────────▶ materials.js
-                                                       │
-                                          ledger2.py verifies all of the above
-```
-
-1. `loader_prompt.txt` tells the generator to **fetch `{{BRIEF_URL}}` first**, read all of it, and obey it over its own defaults. If the fetch fails, the inline `CORE:` and `LAW:` text is the fallback.
-2. `director_brief.md` is that brief: the World Bible, the five layers of life, scene/journey rules, source intelligence, a toolbox menu, GLSL and design-taste sections, renderer facts, the QA protocol, delivery, and five appendices.
-3. Appendices A, D and E are **byte-identical** to the tested files `kit.js`, `shaderkit.js` and `materials.js`. `ledger2.py` enforces that identity, so the code pasted into a generated page is the code that was actually tested — not a retyped copy.
+> **Why completion-first:** an earlier run took over four hours and never produced a video. The hosted renderer is much slower than the machine these numbers were measured on. Finishing is worth more than ambition, so the brief now calibrates the machine *before* design and caps expensive calls.
 
 ## Files
 
 | File | Role |
 | --- | --- |
-| `director_brief.md` | The brief itself (~54 KB). Authority, mission, World Bible, scene rules, toolbox, shaders (6a), design/type taste (6b), renderer facts, QA, delivery, Appendices A–E. |
-| `loader_prompt.txt` | Compact loader prompt with `IDEA` / `BRIEF_URL` placeholders. Includes the fallback `CORE` and `LAW` if the brief fetch fails. |
-| `kit.js` | **Appendix A.** Deterministic, pure, DOM-free helpers: `rng` (mulberry32), `makeNoise`, `ease`, `bez`, `spring`, `seg`/`remap`, `breath`/`beat`, `shake`, `wander`. |
-| `shaderkit.js` | **Appendix D.** `EFFECTS` (16 GLSL effects: flow, contours, blobs, cells, tunnel, caustics, kaleido, halftone, raymarch, grain, vignette, rays, ripple, texsplit, dissolve, pixelate) and `shaderLayer` runner. |
-| `materials.js` | **Appendix E.** Three.js `ShaderMaterial` definitions: `organic`, `iridescent`, `dissolve`. |
-| `kit.test.js` | 2106 assertions covering RNG determinism and distribution, noise bounds/continuity, easing endpoints and monotonicity, bezier, spring overshoot, `seg`, pulse, shake decay and purity. |
-| `shader.test.js` | Compiles every effect in a real WebGL context; checks non-blank output, determinism for identical inputs, animation over time, alpha behaviour and progress/uniform response. |
-| `materials.test.js` | Renders the 3D materials on a unit sphere through Three.js-equivalent matrices; checks coverage, variance and determinism. |
-| `shader.cost.js` | Benchmarks effect cost at 480×270, 960×540 and 1920×1080 (including readback) to justify the low-resolution ambient-layer rule. |
-| `ledger2.py` | Verifies the brief and loader still contain all 66 tracked requirements plus 6 must-not checks, and that Appendices A/D/E match the tested `.js` files byte for byte. |
+| `director_brief.md` | The brief (~58 KB). Authority, section 0a (completion comes first), mission, World Bible, scene rules, toolbox, GLSL (6a), design/type taste (6b), renderer facts (7), **7a calibrate-and-pick-a-tier**, short QA (8), delivery (9), Appendices A–F. Appendix A embeds the tested `kit.js` — including `isFrameTick(t, fps)`; D embeds the shader kit; E embeds 3D materials; F embeds the calibration page script. |
+| `loader_prompt.txt` | Compact prompt with `{{IDEA}}` / `{{BRIEF_URL}}` placeholders. Fetch the brief first; if it fails, `CORE` applies at **tier C**. Adds `FINISH FIRST` and the hard call budget inline. |
+| `ledger2.py` | Verifies the brief and loader still contain all **78 tracked requirements** plus **6 must-not checks**, that embedded Appendices A/D/E match tested files *if those files are present*, that no font recommendation is banned, that the brief stays under 59,000 chars, and that the calibration script matches `page_script.js` if present. |
+| `calibration.test.js` | Executes Appendix F's page script in Node with a stub DOM and a **real WebGL context**; checks frame-0 drawing, node transforms, WebGL draws, non-blank shader frames and the `feTurbulence` update. |
 | `README.md` | This file. |
+
+## What changed in this revision
+
+- **Section 0a — completion comes first.** Calibrate before designing; spend expensive calls like money (at most 1 calibration render, 1 `check_scene`, 1 fix pass, 1 final render); QA is advisory; a failed render drops a tier rather than retrying unchanged; no per-pixel loops above 480×270 and no more than ~2,000 particles.
+- **Section 7a — calibrate, then pick a tier.** Render Appendix F for 3 s with a distinct `jobId` (your job id + `cal`), read `M = renderSeconds / frames`, then design to:
+  - **Tier A** (M ≤ 0.33 s) — everything in the brief, film averaging ≤ ~0.25 s/frame, 30 fps.
+  - **Tier B** (M ≤ 0.9 s) — WebGL ≤ 480×270 and ≤ 15 s on screen; light/medium shaders at `scale: 0.25`; Three.js only for a small hero object; ≤ 100 animated DOM nodes; 30 fps.
+  - **Tier C** (M > 0.9 s or calibration failed) — no WebGL, SVG filters or shader layers; buffers ≤ 480×270; ≤ 80 animated nodes; 24 fps; HTML ≤ 80 KB.
+- **Frame-tick gate.** `isFrameTick(t, fps)` in Appendix A: update state every 1/60 s tick, but draw WebGL and large canvases only on captured frames.
+- **Clean `check_scene` runs.** Load classic scripts with `defer`, start code on `DOMContentLoaded`, create WebGL contexts with `preserveDrawingBuffer: false`, and draw frame 0 synchronously at load.
+- **Shorter QA.** No probing already-verified libraries; watchdog only for true failures (`STATIC` after 1 s, off-frame text, HUD text); one `check_scene` call with ~15 timestamps up to 89; fix once, then render.
+- **Removed:** `kit.js`, `shaderkit.js`, `materials.js` and their tests plus `shader.cost.js`. They were copies of the old appendices; the new brief revised them, and the new ledger deliberately skips identity checks when they are absent. They remain recoverable from git history (`6c24627`).
 
 ## Non-negotiables
 
-From the brief — these override the generator's defaults:
-
-- **No HUD of any kind.** No corner labels, beat or scene numbers, timecode, progress bar or border. UI that belongs to the story is content, not HUD.
-- **Never invent facts.** Numbers come from the fetched source; uncertainty is shown as metaphor, never as a factual diagram.
-- **Never strobe.** At most 3 flashes per second, no large-area high-contrast flicker.
-- **90 s exact**, one HTML document ≤ 120 KB, 1920×1080, deterministic from one `t`-driven rAF loop (no `Math.random`, no CSS transitions, no `<video>`/`<audio>`/`<iframe>`).
-- **15–20 scenes**, 2–8 s each, at least 8 diagrams/infographics, at least a third in real 3D unless flat is chosen deliberately.
-- **Everything stays alive**, including background and end card; transitions are events in the world, never crossfades or fades to black.
-- **WebGL budget:** keep a full-size WebGL canvas on screen for at most ~35 s total; run ambient shader fields at `scale: 0.25`–`0.5`.
+- **No HUD of any kind** — no corner labels, beat/scene numbers, timecode, progress bar or border. Story UI is content, not HUD.
+- **Never invent facts** — numbers come from the fetched source; uncertainty is a metaphor, never a factual diagram.
+- **Never strobe** — at most 3 flashes/s, no large-area high-contrast flicker.
+- **90 s exact**, one HTML document ≤ 120 KB (80 KB at tier C), 1920×1080, deterministic from one `t`-driven rAF loop (no `Math.random`, CSS transitions, `<video>`, `<audio>` or `<iframe>`).
+- **15–20 scenes**, 2–8 s each, at least 8 diagrams/infographics; **CSS3D in every tier**, Three.js only where the tier allows; everything alive, including background and end card.
+- **Finish:** ≤ 1 calibration render, ≤ 1 `check_scene`, ≤ 1 fix pass, **1 final render**. If it fails, drop a tier, render once more, then stop and report.
 
 Pinned libraries: `gsap@3.13.0`, `three@0.170.0` (import map), `d3@7.9.0`, `matter-js@0.20.0`.
 
-## Running the checks
-
-```bash
-python3 ledger2.py      # brief/ledger + appendix identity checks
-node kit.test.js        # pure helper tests, no dependencies
-```
-
-Verified in this repository: `LEDGER2 PASS`, structural `PASS`, `KIT TESTS PASSED: 2106 assertions`.
-
-The shader and material tests need a real WebGL context via [`gl`](https://www.npmjs.com/package/gl) (headless-gl):
-
-```bash
-npm install gl
-node shader.test.js
-node materials.test.js
-node shader.cost.js     # optional: per-effect frame-cost table
-```
-
-These files are CommonJS. Run them from this directory as-is, or from a copy whose nearest `package.json` does not set `"type": "module"`.
-
 ## Using the brief
 
-1. Put a URL in `{{BRIEF_URL}}` and an idea in `{{IDEA}}` in `loader_prompt.txt`.
-2. Fetch the brief with `maxCharacters=60000` (plus up to 5 inner pages) and **read all of it before writing code**. If the fetch fails, use the inline `CORE`/`LAW`.
-3. Keep the World Bible in a `WORLD` constant, drive every scene from one scene table, and probe libraries/fonts/WebGL2 with the Appendix B page before building.
-4. Follow section 8 QA: in-page watchdog every 250 ms, `check_scene` with `durationSeconds: 90` and timestamps up to 89, at most 2 fix passes, then a single `render_video` call.
+1. Put an idea in `{{IDEA}}` and a URL in `{{BRIEF_URL}}` in `loader_prompt.txt`.
+2. `web_fetch` the brief with `maxCharacters=60000` (plus up to 5 inner pages) and **read all of it before writing code**. Fallback: inline `CORE` at tier C.
+3. Build Appendix F, render the 3 s calibration once, compute `M`, choose a tier from 7a, then write the film.
+4. Keep a `WORLD` constant, drive scenes from one scene table, draw frame 0 at load, follow section 8 QA, and call `render_video` once with the tier's fps and the exact `jobId`.
 
-## Status
+## Verification
 
-| Check | Result |
-| --- | --- |
-| `ledger2.py` requirements + must-not rules | **PASS** (66 + 6) |
-| `ledger2.py` appendix identity (A/D/E) | **PASS** |
-| `kit.test.js` | **PASS** (2106 assertions) |
-| `shader.test.js` / `materials.test.js` | Not run here — `gl` (headless-gl) not installed |
+```bash
+python3 ledger2.py
+```
+
+Result in this repo:
+
+```
+checked 78 requirements + 6 must-not checks: LEDGER2 PASS
+structural checks: PASS
+final structural verdict: PASS
+```
+
+`calibration.test.js` is CommonJS and needs a real WebGL context via [`gl`](https://www.npmjs.com/package/gl). It also reads `kit.js`, `shaderkit.js` and `page_script.js` from its own directory — extract those three from Appendices A, D and F of the brief to run it. Not run here: `gl` is not installed.

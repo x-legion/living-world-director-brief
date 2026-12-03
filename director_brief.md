@@ -12,6 +12,16 @@ Three things are absolute:
 2. **Never invent facts.** No made-up numbers, testimonials, customer logos, awards or claims. Numbers come from the fetched source. When the source does not say how something works, show it as a metaphor, never as a factual diagram.
 3. **Never strobe.** No more than 3 flashes per second and no large-area high-contrast flicker. Impacts may flash softly, never rapidly.
 
+## 0a. Completion comes first (read this twice)
+
+An earlier run of this brief spent over four hours and never produced a video. The hosted machine renders much more slowly than the machine this brief was measured on, and nothing here has been timed on it. A film that never finishes is worth nothing, so:
+
+1. **Calibrate before you design.** Render the 3-second calibration page in Appendix F once (section 7a). It gives the real cost per frame on this machine. Choose tier A, B or C from it and design to that tier. Ambition is spent only where the machine can pay for it.
+2. **Spend expensive calls like money.** At most 1 calibration render, 1 `check_scene` call over the whole film (every timestamp in that one call), 1 fix pass, 1 final render. Each `check_scene` call runs every animation tick up to its last timestamp, about half the cost of a render.
+3. **QA is advisory.** Fix only JavaScript errors, failed loads, HUD text, and blank or missing frames. Never iterate for polish.
+4. **A failed render is never retried as it was.** Drop one tier, simplify the HTML, render once more, then stop and report.
+5. **Never loop.** No per-pixel JavaScript loops over more than 480x270, no more than about 2,000 particles, nothing that waits on the clock.
+
 ## 1. Mission
 
 The video has one job: make the audience understand the idea, feel it, and want it. Everything on screen exists for that. Persuade the way great films do: clarity (they get it), emotion (they feel it), desire (they want the after-state), proof (they believe it) and memory (one image they cannot unsee). Push every one of those as hard as you can, honestly. The owner wants maximum intensity, not deception.
@@ -39,8 +49,6 @@ Rules of the world:
 - **The look is invented per idea.** Flat, layered 2.5D, full 3D, glass and blur, paper, ink, light, liquid, machinery, wireframe, hand-drawn, anything. Nothing in section 6 is required; it is a menu. If your world resembles the last film you made, or would still fit another brand after swapping the logo, throw it out and start again. Write three genuinely different directions (different in kind: medium, motion language, camera, layout, structure, not just palette) and pick the least generic one that is most true to the idea.
 - **Exaggerate the vibe, not the volume.** There is no audio, so visuals carry everything. A calm idea gets huge, slow, confident moves and big negative space. A loud idea gets loud. Never apply one energy to every idea.
 
-Illustrations of how different two worlds can be (illustration only, never reuse): a bakery's world is soft and warm, dough-like physics, slow rising motion, light like an oven glow, a camera that drifts like a curious customer. A payments API's world is crystalline and exact, a lattice that locks with small precise ticks, cold directional light, a camera that glides on rails.
-
 ## 3. The organism: everything alive, everything reacting
 
 Nothing is ever still, on any layer, for the whole 90 s. Build life in five layers:
@@ -58,7 +66,7 @@ Amplitude comes from the vibe: calm worlds move slowly and deeply, frantic world
 - **15-20 scenes, never 6-10**, each 2-8 s, lengths varied for rhythm, totalling exactly 90 s.
 - Each scene is **one main idea from the source, revealed in 2-3 build steps** (30-60 build moments overall).
 - **At least 8 scenes are diagrams or infographics** (flows, architectures, exploded views, comparisons, timelines, funnels, networks, maps, data stories). They build step by step, then stay live: flowing, pulsing, orbiting, never frozen after they finish building.
-- **At least a third of the scenes use real 3D** (Three.js for objects and volumes, CSS3D for layered planes and type; mind the WebGL time budget in section 6), unless you deliberately choose a flat concept. If you go flat, make flat spectacular through layering, light and motion.
+- **At least a third of the scenes use real 3D** (CSS3D for layered planes and type in every tier, Three.js for objects only where your tier allows it, section 7a), unless you deliberately choose a flat concept. If you go flat, make flat spectacular through layering, light and motion.
 - Keep a scene table (id, start, end, main idea, kind, build steps) in one JS array and drive everything from it.
 
 The audience journey (order flexible, each state must be earned): **Stir** (curiosity, tension) > **Recognize** (they see their problem or desire) > **Awaken** (the idea appears as the heart of the world) > **Understand** (the mechanism made visible) > **Believe** (proof: real numbers, real UI) > **Want** (the after-state, felt) > **Commit** (name, call to action, a held image that keeps breathing).
@@ -73,56 +81,27 @@ The audience journey (order flexible, each state must be earned): **Stir** (curi
 
 ## 6. Toolbox (a menu: none required, use what this world needs)
 
-Every item below is allowed. Pick by what the idea needs, never by habit. Mix freely, and invent beyond this list.
+Everything here is allowed. Mix freely and invent beyond it. What each thing costs is in sections 7 and 7a.
 
-**Camera and space**
-- CSS3D stage: `perspective` plus `transform-style: preserve-3d`, layers on `translateZ`, parallax, dolly, orbit, depth fog (opacity, blur or colour by z), rack focus (blur by depth), zoom through a surface.
-- Whip pans with directional blur (SVG `feGaussianBlur stdDeviation="x 0"` on the moving element only). Camera shake from impacts (`shake` in the kit).
-- Three.js camera moves: orbit, dolly-zoom by animating `fov`, fly-through.
+**Camera and space.** CSS3D stage (`perspective`, `transform-style: preserve-3d`, layers on `translateZ`): parallax, dolly, orbit, depth fog (opacity, blur or colour by z), rack focus, zoom through a surface. Whip pans with directional blur (SVG `feGaussianBlur stdDeviation="x 0"` on the moving element only). Impact shake (`shake` in the kit). Three.js camera moves: orbit, dolly-zoom by animating `fov`, fly-through.
 
-**Three.js** (see Appendix C; WebGL2 only if the probe passes)
-- `InstancedMesh` for thousands of objects, `Points` and `Line` for particles and graphs, `ShaderMaterial` with GLSL (section 6a, Appendix E), rim and fresnel lighting, `MeshStandardMaterial` and `MeshPhysicalMaterial` (no transmission), procedural geometry (extrude, lathe, tube, torus knot, custom buffers), `CanvasTexture` for labels and text, additive sprites for glow, fog, gradient-texture environments.
-- **Measured cost** (repo renderer, 1920x1080, software rendering): a plain page renders in about 0.05 s per frame, but a frame with a full-size WebGL canvas costs about 0.21-0.23 s, even for one lit 20k-triangle sphere. Reading the WebGL canvas back dominates, so canvas pixels matter far more than triangle count. **Budget: keep a WebGL canvas on screen for at most about 35 s of the 90 s in total (roughly +3 minutes of render time).** Hide it (`display:none`) and skip `render` whenever no Three.js scene is showing, size it to the region the 3D occupies when it is not full-bleed, and use CSS3D for large layered 3D scenes, which has no readback cost.
+**Three.js** (Appendix C; tiers apply): `InstancedMesh`, `Points` and `Line`, `ShaderMaterial` with GLSL (6a, Appendix E), rim and fresnel lighting, `MeshStandardMaterial` and `MeshPhysicalMaterial` (no transmission), procedural geometry, `CanvasTexture` labels, additive sprites for glow, fog.
+- **Measured cost** (repo renderer, Chromium software rendering, 5 s runs, identical frames and MP4 bytes across passes). One lit 20k-triangle sphere costs about 0.23 s per frame on a 1920x1080 canvas, about 0.12-0.13 s on a 960x540 canvas scaled up with CSS, and about 0.06 s with the canvas hidden and no render, against about 0.043 s for a plain page. Reading the canvas back dominates, not triangles. Hide it (`display:none`) and skip `render` whenever no Three.js scene is showing, size the canvas to the region the 3D occupies (960x540 is a good default for hero objects), keep full size for short full-bleed moments, and use CSS3D for large layered 3D scenes, which has no readback cost. Stay inside the render budget in section 7.
 - Other limits: pixel ratio 1, no shadows, no post-processing passes (no `EffectComposer`, bloom or depth of field; they multiply per-pixel cost, so fake glow with additive sprites or an overlay layer), no transmission, one renderer, drive everything from `t` (never `THREE.Clock`). Custom GLSL materials and full-screen shader layers are allowed: see section 6a.
 
-**GSAP (free, including plugins)**
-- Paused timelines driven by `tl.time(t / 1000)` from your single rAF loop. `SplitText` (chars, words, lines, masks), `MorphSVG` (shape morphing), `DrawSVG` (stroke draw-on), `MotionPath` (travel along paths), `Flip` (layout transitions), `CustomEase`, `CustomWiggle`, `CustomBounce`, `ScrambleText`, `Physics2D`.
-- Pinned files, **all verified** (HTTP 200 and the globals exist): `https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js` plus `.../dist/SplitText.min.js`, `MorphSVGPlugin.min.js`, `DrawSVGPlugin.min.js`, `MotionPathPlugin.min.js`, `Flip.min.js`, `CustomEase.min.js`. Not yet checked: `CustomWiggle`, `CustomBounce`, `ScrambleText`, `Physics2D`; probe them before use and drop any that fail.
+**GSAP (free, including plugins).** Paused timelines driven by `tl.time(t / 1000)`: `SplitText` (chars, words, lines, masks), `MorphSVG`, `DrawSVG`, `MotionPath`, `Flip`, `CustomEase`. Pinned files, **all verified** (HTTP 200 and the globals exist): `https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js` plus `.../dist/SplitText.min.js`, `MorphSVGPlugin.min.js`, `DrawSVGPlugin.min.js`, `MotionPathPlugin.min.js`, `Flip.min.js`, `CustomEase.min.js`. Others (`CustomWiggle`, `CustomBounce`, `ScrambleText`, `Physics2D`) are unchecked: probe before use.
 
-**SVG**
-- Filters: `feTurbulence` + `feDisplacementMap` (liquid, heat, glitch), `feColorMatrix`, `feMorphology`, `feSpecularLighting` (gloss, bump). Keep filtered areas small.
-- Stroke-dashoffset draw-on, `textPath`, masks, patterns, gradients, `<use>` instancing, hand-built path morphs. No SMIL (it ignores the virtual clock).
+**SVG.** Filters (`feTurbulence` + `feDisplacementMap`, `feColorMatrix`, `feMorphology`, `feSpecularLighting`) on small regions only; stroke-dashoffset draw-on, `textPath`, masks, patterns, gradients, `<use>`. No SMIL (it ignores the virtual clock).
 
-**Canvas 2D (generative)**
-- Flow fields, particles with fading trails, boids and flocking, Voronoi, L-system growth, halftone, ribbons, waveforms, branching and mycelium, cellular automata, 'lighter' compositing for glow. Seed everything (`rng`, `makeNoise`). Step stateful effects tick by tick from t=0.
-- One pre-rendered grain canvas, shifted each frame, is cheap film texture.
+**Canvas 2D.** Flow fields, particles with fading trails, boids, Voronoi, L-system growth, halftone, ribbons, waveforms, `'lighter'` glow. Seed everything (`rng`, `makeNoise`). Keep buffers at or below 480x270 and scale up with CSS or `drawImage`. A 256x256 pre-rendered grain tile, repositioned each frame, is cheap film texture.
 
-**CSS**
-- Animated gradients, `conic-gradient`, `mask-image`, `clip-path` shapes and morphs, `mix-blend-mode`, `offset-path`, variable-font axes via `font-variation-settings`, text stroke. Set custom properties from JS each frame instead of relying on CSS animation timing.
-- Avoid: CSS transitions, animated full-frame filters, `backdrop-filter` on large areas (small panels only).
+**CSS.** Animated gradients, `conic-gradient`, `mask-image`, `clip-path` shapes and morphs, `mix-blend-mode`, `offset-path`, variable-font axes via `font-variation-settings`. Set custom properties from JS each tick instead of relying on CSS animation timing. Avoid CSS transitions, animated full-frame filters, and `backdrop-filter` on large areas.
 
-**Typography as motion**
-- `SplitText` reveals, per-glyph 3D scatter and assemble, variable-axis breathing (`wght`, `wdth`), type on a path, scramble and decode, giant type as environment, odometer counters with tabular numerals in fixed slots.
+**Type, light and transitions.** Type as motion: `SplitText` reveals, per-glyph 3D scatter and assemble, variable-axis breathing, type on a path, scramble and decode, giant type as environment, odometers. Light: radial and conic gradients, light shafts, bloom from small additive duplicates, vignette, chromatic aberration (offset duplicates with blend modes), caustics, glass (a translucent panel over a blurred offset duplicate). Transitions as world events: shared-element handoff, iris and circle masks, polygon shatter, small liquid wipes (SVG displacement), 3D fold, zoom-through, collapse into the heart, growth, tear, slice glitch, portal, ink spread, morph, `Flip`.
 
-**Light and atmosphere**
-- Radial and conic gradients as light, light shafts, bloom from small additive duplicates, lens flares, vignette, chromatic aberration (offset duplicates with `mix-blend-mode`), caustics, glass (a translucent panel over a blurred offset duplicate), halftone or riso overlays.
+**Data and infographics.** `d3@7.9.0` (`https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js`): scales, shapes, hierarchy, pack, treemap, chord, geo. For force layouts call `simulation.stop()` and `tick()` a fixed number of times to precompute positions, then animate between them. Bars, lines, areas, donuts, radials, flows, node graphs, exploded 3D architecture, timelines, comparison splits, funnels, before/after, isometric diagrams, callouts, particle flows along paths, counters. **Data honesty, always:** bar length = value / max, zero baseline, a label always equals its counter's value, tabular numerals in fixed slots, real and consistent numbers.
 
-**Transitions as world events**
-- Shared-element handoff, iris and circle masks, polygon shatter, liquid wipe (SVG displacement), fold and page-turn (3D), zoom-through, collapse into the heart, growth and bloom, tear, slice glitch, portal, ink spread, morph, `Flip`.
-
-**Data and infographics**
-- `d3@7.9.0` (`https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js`) for scales, shapes, hierarchy, pack, treemap, chord, geo. For force layouts, run `simulation.stop()` and call `tick()` a fixed number of times to precompute positions, then animate between them.
-- Bars, lines, areas, donuts, radials, Sankey-style flows, node graphs, exploded 3D architecture, timelines, comparison splits, funnels, before/after, isometric diagrams, callouts with leader lines, particle flows along paths, counters.
-- Data honesty, always: bar length = value / max, zero baseline, a label always equals its counter's value, tabular numerals in fixed slots, real and consistent numbers.
-
-**2D physics**
-- `matter-js@0.20.0` (`https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js`) stepped with `Engine.update(engine, 1000 / 60)` once per tick, or hand-rolled springs (`spring` in the kit).
-
-**Product UI**
-- Rebuild the product's real UI in HTML and SVG from the fetched copy and colours. Animate cursor paths, state changes and devices drawn in CSS or SVG.
-
-**Images (optional)**
-- `<img>` is allowed, but only in the initial HTML. Sources: URLs from the fetched pages, `r.jina.ai` output, or `https://api.microlink.io/?url=<url>&palette=true` (logo, og image, palette; about 25 free calls a day). Hotlinks may be blocked; a local test saw a Wikimedia image fail with `ERR_BLOCKED_BY_ORB`. If an image fails, redraw it as SVG or canvas.
+**Physics, product UI, images.** `matter-js@0.20.0` (`https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js`) with `Engine.update(engine, 1000 / 60)` once per tick, or hand-rolled springs (`spring` in the kit). Rebuild the product's real UI in HTML and SVG from the fetched copy and colours; animate cursor paths and state changes. `<img>` is allowed, only in the initial HTML: URLs from the fetched pages, `r.jina.ai` output, or `https://api.microlink.io/?url=<url>&palette=true` (about 25 free calls a day). Hotlinks may be blocked (a Wikimedia image failed with `ERR_BLOCKED_BY_ORB`); if one fails, redraw it as SVG or canvas.
 
 **Hard craft rules (always apply)**
 - **Fonts**: use the site's fonts when they are Google Fonts, plus a distinctive display face if the site's font is generic. Never Inter, Space Grotesk, Geist, Manrope, Sora or Syne as a display or hero face. Fontshare is available (for example Clash Display, Satoshi, General Sans, Cabinet Grotesk). Load fonts with `<link>`, `font-display: block`, confirm every glyph you use exists in the font (no missing-glyph boxes), set `font-synthesis: none`, and write a fit-text function so text never overflows.
@@ -135,9 +114,9 @@ Shaders are a first-class tool here. Use them whenever the world wants light, li
 
 **What shaders can and cannot touch.** A shader only affects pixels inside a WebGL canvas. It cannot read the HTML page, so there is no screen-space post-processing of DOM content. They can act on:
 
-1. **Generative layers**: backgrounds, fields, light, texture (`shaderLayer` with `flow`, `contours`, `blobs`, `cells`, `tunnel`, `caustics`, `kaleido`, `halftone`, `raymarch`).
+1. **Generative layers**: backgrounds, fields, light, texture (`shaderLayer` with `flow`, `contours`, `blobs`, `cells`, `tunnel`, `caustics`, `kaleido`, `halftone`).
 2. **Overlay layers** composited over the page with CSS `mix-blend-mode` (`screen`, `soft-light`, `overlay`, `multiply`, `plus-lighter`): `grain`, `vignette`, `rays`, and `ripple` (an impact shockwave: animate `P.x` from 0 to 1 on each impact).
-3. **Text and UI as texture**: draw the text or panel on a 2D canvas, upload it with `layer.texture(canvas)`, then distort it (`texsplit` RGB split and wave, `dissolve` noise burn with a glowing edge, `pixelate` reveal). Upload again only when the source changes.
+3. **Text and UI as texture**: draw the text or panel on a 2D canvas, upload it with `layer.texture(canvas)`, then distort it (`texsplit` RGB split and wave, `dissolve` noise burn with a glowing edge, `pixelate` reveal). Upload again only when the source changes. Create the texture before frame 0 is drawn. If the text appears upside down, sample `vec2(uv.x, 1. - uv.y)` instead of `uv` (the orientation check on a real canvas texture is still pending).
 4. **3D materials** for Three.js `ShaderMaterial` (Appendix E): `organic` (noise-displaced living blob), `iridescent` (thin-film hue), `dissolve` (burning edge).
 5. **Your own shaders** on the same runner. The effects are parts, not finished looks: change constants, mix two, warp one with another. Do not ship one unchanged if a small change would fit the world better.
 
@@ -146,9 +125,8 @@ For whole-frame effects on DOM content (heat shimmer, glitch, liquid distortion 
 **Rules**
 - GLSL ES 1.00 (no `#version` line), valid in WebGL1 and WebGL2. Loops need constant bounds. Every effect is a pure function of `T` (seconds), `SEED` and the uniforms. No feedback buffers, no accumulation.
 - Colour comes from `C0..C3` (0-1 RGB, taken from the world's palette); `P` is four free floats; vary `SEED` between scenes. Overlay layers return premultiplied RGBA and use `alpha:true`.
-- **Cost scales with pixels.** Measured with a software renderer, every effect cost 15-17x more at 1920x1080 than at 480x270. Run ambient fields at `scale: 0.25` or `0.5` and let CSS upscale them (soft fields hide it, grain hides banding); keep full-resolution shaders for short hero moments. Heavy shaders (`raymarch`, `flow`) belong at 0.25-0.5. Chromium's readback time for a small canvas has not been measured yet, so the WebGL budget in section 6 still applies to full-size canvases (about 35 s on screen in total).
-- At most 3 shader canvases plus Three.js. Wrap setup in `try/catch`; on failure `console.error('SHADER: ...')` and use a CSS gradient layer so the film never breaks.
-- Fit by world, not by habit. `flow` suits soft organic fields, `contours` maps and precise data, `blobs` liquid and biological life, `cells` networks and tissue, `tunnel` speed and entering something, `caustics` light through water, `kaleido` symmetry and ritual, `halftone` print texture, `raymarch` soft 3D forms with real lighting. This is a palette, not a rule.
+- **Cost depends on canvas size and shader weight** (measured in Chromium through the repo renderer). The heavy `flow` field costs 0.70 s per frame at 1920x1080, 0.23 s at 960x540 and 0.11 s at 480x270, so only the smallest size is cheap enough to run for a whole film. Even a trivial shader or plain sphere at 1920x1080 costs about 0.21-0.23 s, because reading back a big canvas is expensive by itself. Run ambient fields at `scale: 0.25` (soft fields hide the upscaling, grain hides banding), use 0.5 for hero objects, and full size only for short moments. Effect weight, light to heavy: `grain`, `vignette`, `ripple`, `pixelate`, `rays`, `texsplit` are light; `cells`, `tunnel`, `halftone`, `dissolve`, `contours`, `blobs`, `kaleido` are medium; `caustics` and `flow` are heavy: at most 0.5, and 0.25 for anything that runs the whole film. A full-size grain overlay costs about 0.17 s per frame, so never make grain a full-size WebGL layer: use scale 0.25, or tile a small pre-rendered 2D-canvas noise texture and jitter its position each frame (cost not yet measured).
+- Draw a shader layer only when `isFrameTick(t, fps)` (Appendix A): each frame has two ticks and only the last is captured. At most 3 shader canvases plus Three.js. Wrap setup in `try/catch`; on failure `console.error('SHADER: ...')` and use a CSS gradient layer so the film never breaks.
 
 ## 6b. Design and type taste
 
@@ -160,37 +138,32 @@ Taste is judgment applied the same way across every frame. Apply it in this orde
 - Tracking: tighten display type (-0.02 to -0.06 em), keep text at 0, open small caps and mono labels (+0.06 to +0.14 em). Leading: 0.9-1.05 for display, 1.2-1.4 for text.
 - Weight contrast means extremes (300 against 800), not 500 against 600. Animate variable axes for life (`wght`, `wdth`, `opsz`, see the verified axes below). Real italics only, never synthesized; tabular numerals for data.
 - All-caps only for short labels, always tracked. Balance display lines (`text-wrap: balance`), keep lines short, ragged right. Tint neutrals toward the palette instead of pure grey; pure black or white only as a deliberate decision.
-- Look at every display word for awkward letter pairs and adjust spacing.
 
 **Fonts (every name below was checked to exist on Google Fonts)**
-- *Characterful grotesques*: Bricolage Grotesque (opsz, wdth, wght), Familjen Grotesk, Schibsted Grotesk, Hanken Grotesk, Host Grotesk, Funnel Display, Epilogue, Red Hat Display, Unbounded (wide, wght), Anybody (wdth, wght), Archivo (wdth, wght; plus Archivo Black and Archivo Narrow), Big Shoulders Display (condensed, wght), Instrument Sans (wdth, wght), Sofia Sans, Geologica, Onest, Outfit, Figtree, Lexend, Jost, Anton and Bebas Neue (condensed poster).
+- *Grotesques and display sans*: Bricolage Grotesque (opsz, wdth, wght), Familjen Grotesk, Schibsted Grotesk, Hanken Grotesk, Host Grotesk, Funnel Display, Epilogue, Red Hat Display, Unbounded (wide), Anybody (wdth, wght), Archivo (wdth, wght), Big Shoulders Display (condensed), Instrument Sans (wdth, wght), Sofia Sans, Geologica, Onest, Outfit, Figtree, Lexend, Jost, Anton, Bebas Neue.
 - *Quiet text sans*: DM Sans, Work Sans, Karla, Public Sans, IBM Plex Sans, Albert Sans, Plus Jakarta Sans, Rethink Sans.
-- *Serifs*: Fraunces (opsz, wght, SOFT, WONK), Instrument Serif, DM Serif Display, Playfair Display, Gloock, Young Serif, Bodoni Moda (opsz, wght), Abril Fatface, Cormorant Garamond, Newsreader (opsz, wght), Literata (opsz, wght), Source Serif 4 (opsz, wght), EB Garamond, Crimson Pro, Libre Caslon Display, Italiana, Marcellus, Cinzel, Rozha One, Yeseva One.
-- *Mono*: JetBrains Mono, IBM Plex Mono, Space Mono, Fragment Mono, DM Mono, Martian Mono, Red Hat Mono, Azeret Mono, Sometype Mono, Major Mono Display, Share Tech Mono.
-- *Hand and expressive*: Caveat, Permanent Marker, Rock Salt, Gloria Hallelujah, Reenie Beanie, Covered By Your Grace, Shadows Into Light, Kalam.
-- *Poster and heavy*: Rubik Mono One, Bungee, Climate Crisis, Titan One, Lilita One, Chango, Bowlby One, Alfa Slab One, Dela Gothic One, Righteous, Monoton.
-- *Tech and pixel*: Orbitron, Audiowide, Michroma, Syncopate, Exo 2, Chakra Petch, Rajdhani, Oxanium, Saira, Tomorrow, Quantico, Press Start 2P, VT323, Silkscreen, Pixelify Sans, Doto.
-- *Rounded and friendly*: Fredoka, Baloo 2, Nunito, Quicksand, Comfortaa, Varela Round, DynaPuff.
-- *Variable power tools*: Roboto Flex (opsz, wdth, wght, slnt, grade and more), Recursive (CASL casual, MONO, slnt, wght).
-- *Fontshare* (load with `https://api.fontshare.com/v2/css?f[]=satoshi@700&display=swap`; Satoshi is verified to load, the others are not yet, so check each with `document.fonts.check` in the probe): General Sans, Cabinet Grotesk, Clash Display, Clash Grotesk, Switzer, Supreme, Zodiak, Gambetta, Boska, Erode, Sentient, Chillax, Synonym, Excon, Array, Panchang, Ranade, Tanker.
+- *Serifs*: Fraunces (opsz, wght, SOFT, WONK), Instrument Serif, DM Serif Display, Playfair Display, Gloock, Young Serif, Bodoni Moda (opsz, wght), Abril Fatface, Cormorant Garamond, Newsreader (opsz, wght), Literata (opsz, wght), Source Serif 4 (opsz, wght), EB Garamond, Crimson Pro, Libre Caslon Display, Italiana, Marcellus, Cinzel.
+- *Mono*: JetBrains Mono, IBM Plex Mono, Space Mono, Fragment Mono, DM Mono, Martian Mono, Red Hat Mono, Azeret Mono, Major Mono Display.
+- *Hand, poster, tech, rounded*: Caveat, Permanent Marker, Rock Salt, Reenie Beanie; Rubik Mono One, Bungee, Climate Crisis, Titan One, Chango, Alfa Slab One, Dela Gothic One, Monoton; Orbitron, Audiowide, Michroma, Syncopate, Exo 2, Chakra Petch, Oxanium, Press Start 2P, VT323, Pixelify Sans, Doto; Fredoka, Baloo 2, Nunito, Quicksand, Comfortaa, DynaPuff.
+- *Variable power tools*: Roboto Flex (opsz, wdth, wght, slnt, grade and more), Recursive (CASL, MONO, slnt, wght).
+- *Fontshare* (load with `https://api.fontshare.com/v2/css?f[]=satoshi@700&display=swap`; Satoshi is verified, the others are not, so check each with `document.fonts.check` first): General Sans, Cabinet Grotesk, Clash Display, Clash Grotesk, Switzer, Supreme, Zodiak, Gambetta, Boska, Erode, Sentient, Chillax, Synonym, Excon, Array, Panchang, Ranade, Tanker.
 - Shortlist three that fit the World Bible, then take the least obvious. Models over-pick Bricolage Grotesque, Fraunces, Instrument Serif and Unbounded; if one is your first thought, choose another unless it is clearly the only right answer. Never reuse a pairing from your last film.
 
 **Colour**
 - One dominant colour (about 60%), one secondary (30%), one accent (10%). Fewer than four hues. Accent saturation is higher than everything else and appears only where meaning lives.
 - Build value contrast before hue contrast: the frame must read in greyscale. Text contrast at least 7:1. If the brand colour is weak or default (a generic blue), derive the accent from the concept instead.
 - Gradients: neighbouring hues, and pass through a lighter or more saturated midpoint, never a muddy grey. Dark gradients band in 8-bit video, so dither them with grain.
-- Colour temperature carries depth and mood (warm advances, cool recedes). Do not use rainbow palettes.
 
 **Layout and composition (1920x1080)**
 - One grid (12 columns, 96 px margins) and one spacing unit (multiples of 8). Everything aligns to something. Corner radii and stroke weights come from one system.
 - One focal point per frame. Hero-to-secondary scale contrast at least 3:1. Negative space is a decision: half the frame empty on hero shots unless density is the concept.
-- Centre and symmetry read as calm and authority; diagonals and asymmetry read as energy. Bleed or crop big type on purpose, never by accident. Show depth with overlap, scale, blur and temperature.
-- Diagrams use one visual language: one line weight, one node shape family, one label style, colour with consistent meaning, labels beside what they name, leader lines that never cross. Build in reading order: title, main figure, annotations. Draw icons from one stroke weight and cap style.
+- Centre and symmetry read as calm and authority, diagonals and asymmetry as energy. Bleed or crop big type on purpose. Show depth with overlap, scale, blur and temperature.
+- Diagrams use one visual language: one line weight, one node family, one label style, colour with consistent meaning, labels beside what they name, no crossing leader lines. Build in reading order.
 
 **Motion taste**
 - Ease by emotion: snappy ease-out for confident, springy overshoot for playful, long ease-in-out for calm, no linear except constant-speed things (conveyors, rotation).
 - Durations: micro 150-300 ms, standard 400-800 ms, hero 900-1600 ms, ambient loops 4-12 s. Stagger 30-80 ms per item, grouped beyond 8 items. Reading holds 0.35 s per word plus 0.6 s.
-- Choreograph focus: what moves is what matters. Ambient motion is slower and lower in contrast than hero motion. Use arcs, not straight lines, for organic things. One easing family per world, so the world feels like it has physics.
+- Choreograph focus: what moves is what matters; ambient motion is slower and lower in contrast than hero motion. Use arcs for organic things. One easing family per world.
 
 **Taste tests (run them before rendering)**
 1. Squint: blur your eyes mentally, is the hierarchy still clear? 2. Greyscale: does the value structure hold? 3. Freeze any frame: could it be a poster? 4. Remove 20% of the elements: is it better? 5. Default smell: does it look like default Tailwind, Material or Notion? 6. Would a human designer put this in a portfolio?
@@ -199,46 +172,47 @@ Taste is judgment applied the same way across every frame. Apply it in this orde
 
 ## 7. Renderer facts (verified from the repository code) and engineering rules
 
-- **Output**: one complete HTML document (`<html>`, `<body>`, at least 200 characters), 1920x1080, `body { margin:0; width:1920px; height:1080px; overflow:hidden; position:relative }`. Target 90 s at 30 fps. File size up to 120 KB, so write data-driven code: a scene table, shared helpers, no copy-pasted markup.
+- **Output**: one complete HTML document (`<html>`, `<body>`, at least 200 characters), 1920x1080, `body { margin:0; width:1920px; height:1080px; overflow:hidden; position:relative }`. Target 90 s at 30 fps. File size up to 120 KB (tier C: 80 KB), data-driven: a scene table, shared helpers, no copy-pasted markup.
 - **Rejected by the tools**: `<video>`, `<audio>`, `<iframe>`.
 - **Virtual clock**: `requestAnimationFrame` callbacks receive milliseconds since start and run at fixed 1/60 s steps (two per frame at 30 fps). `performance.now`, `Date`, `setTimeout` and `setInterval` follow the same virtual clock; CSS keyframes and WAAPI are seeked to it. Use ONE rAF loop and compute all state from `t`. Do not use CSS transitions, do not toggle classes on timers, do not use `Math.random` (use `rng`), do not use SMIL.
+- **Every tick runs your whole loop**: two ticks per frame at 30 fps, and `check_scene` also runs every tick up to its last timestamp. Update DOM and state on every tick, but draw WebGL and large canvases only when `isFrameTick(t, fps)` (Appendix A): the other tick is never captured. This gate is verified against a copy of the repo's clock logic (exactly one captured tick per frame at 30 and 24 fps) but its saving is not yet measured in Chromium. Keep per-tick JavaScript light.
 - **Seeking is forward-only** and every 1/60 s tick executes in order. Stateful effects (trails, physics, force ticks) are therefore deterministic if stepped from t=0, but must never assume arbitrary-order access.
 - **Page load**: the page is set with `setContent`; the renderer waits for `load`, `document.fonts.ready` and network idle (up to 10 s), then seeks to 0. Resources in the initial HTML (scripts, fonts, images, import-mapped modules) are awaited. Things added later are not reliably.
+- **Frame 0 is captured before any `requestAnimationFrame` tick runs** (`__seek(0)` runs no ticks). Draw frame 0 synchronously at load: call your frame function once with `t = 0` in the `DOMContentLoaded` handler, and `window.__three.frame(0)` from the Three.js module. Otherwise the first video frame shows the raw initial HTML, with blank canvases and no animation state. Create 2D-canvas textures before that call.
 - **`check_scene`** reports JavaScript errors, console errors and warnings, failed requests (the list is capped at 20), and the VISIBLE TEXT at each timestamp. It cannot see pixels. Its default timestamps stop at 30 s, so always pass `durationSeconds: 90` and explicit ascending timestamps up to 89. Your in-page watchdog (section 8) runs on every tick during seeks, so it covers the whole film regardless of which timestamps you sample.
-- **Benign warnings** that set `ok:false` without affecting frames: every cross-site classic `<script src>` logs one "parser-blocking" console warning (the page is loaded through `document.write`), and WebGL logs "GPU stall due to ReadPixels". They come first in the error list, so each external script costs one of the 20 slots: keep external scripts to about 6, and keep your own `console.error` messages short and deduplicated. Judge `check_scene` by the visible text and by errors other than these two. The Three.js module test reported only the GPU-stall warning.
-- **Rendering**: headless Chromium shell with software rendering (`--disable-gpu`), one JPEG screenshot per frame (quality 92) encoded to H.264 (crf 18). Measured locally: plain pages (including d3 and matter-js) take about 0.047-0.049 s per frame; a page with a full-size WebGL canvas about 0.21-0.23 s. Planning figure: total render time is about 2,700 x 0.05 s plus (frames with WebGL on screen) x 0.17 s, so a light film with 30 s of WebGL is roughly 5 minutes locally. Heavier pages cost more, and the hosted machine may differ.
-- **Performance rules**: animate `transform` and `opacity`; keep blur, glow and shadow on small regions; no animated full-frame filters; avoid more than about 150 simultaneously animated DOM nodes per layer (use canvas or instancing for swarms).
+- **Clean `check_scene` runs**: load every external classic script with `defer` and start your code on `DOMContentLoaded` (verified: this removes the parser-blocking warnings, all 7 GSAP files still load, and `check_scene` returns `ok:true` with an empty error list). Create WebGL contexts with `preserveDrawingBuffer: false` (verified on the Three.js scaffold at 1920x1080 and 960x540: identical frames and identical MP4 bytes, and the "GPU stall due to ReadPixels" warning disappears; with `true` it appears at 1920x1080). Module scripts, such as the Three.js import map, are already deferred. With this setup every error that `check_scene` reports is real, so fix it.
+- **Rendering**: headless Chromium shell with software rendering (`--disable-gpu`), one JPEG screenshot per frame (quality 92) encoded to H.264 (crf 18). **Measured per-frame cost** (repo renderer, a fast local machine; without the frame-tick gate): plain page 0.043 s; heavy 2D page (150 animated DOM nodes, a full-frame canvas noise field and one small SVG `feTurbulence` filter) 0.153 s; WebGL canvas with a trivial scene about 0.23 s at 1920x1080, 0.12 s at 960x540, 0.06 s hidden; `flow` shader layer 0.70 s at 1920x1080, 0.23 s at 960x540, 0.11 s at 480x270. A 90 s film is 2,700 frames (2,160 at 24 fps). **The hosted machine is probably several times slower and has not been timed: calibrate (section 7a).**
+- **Performance rules**: animate `transform` and `opacity`; keep blur, glow and shadow on small regions; no animated full-frame filters; node, canvas and WebGL limits per tier are in 7a (use canvas or instancing for swarms).
 - **Library pins**: `gsap@3.13.0`, `three@0.170.0` (via import map), `d3@7.9.0`, `matter-js@0.20.0`. Put `<script src>` tags in the initial HTML.
-- **Verified locally through the repo's renderer** (5 s, two passes each, identical frame hashes and byte-identical MP4s): GSAP plus 6 plugins driven by a paused timeline with `tl.time(t/1000)`; the Appendix C Three.js scaffold (WebGL2, non-blank, 20k triangles, one draw call); `d3@7.9.0`; `matter-js@0.20.0` with `Engine.update(engine, 1000 / 60)` once per tick; Fontshare fonts. **Still untested:** the hosted machine's speed, a full multi-scene film, and `defer` on external scripts.
+- **Verified locally through the repo's renderer** (5 s, two passes each, identical frame hashes and byte-identical MP4s): GSAP plus 6 plugins with `defer` and a paused timeline; the Appendix C scaffold at 1920x1080 and 960x540 (`preserveDrawingBuffer` true and false); `d3@7.9.0`; `matter-js@0.20.0` stepped once per tick; Fontshare fonts; a heavy 2D page; `flow` at three scales; `grain` with `soft-light` over DOM text; `texsplit` from a canvas texture (non-blank; vertical orientation still being checked); the `organic` material. **Untested:** the hosted machine's speed and a full multi-scene film.
 
-## 8. QA protocol
+## 7a. Calibrate, then pick a tier
 
-1. **Probe first** (cheap): call `check_scene` once with a tiny page (Appendix B) that loads every library and font you plan to use and prints a status line for each as visible text: library present, WebGL2 yes or no, fonts ready, each image's `naturalWidth`. Use only what passes. If WebGL2 fails, use CSS3D instead of Three.js. Expect `ok:false` from the benign warnings in section 7; read the visible text.
-2. **Write the film.** Then put an **in-page watchdog** inside your rAF loop (no timers). Every 250 ms of `t`, check and call `console.error('QA t=...: ...')` **once per distinct issue** (only 20 errors are shown):
-   - every visible text box lies inside the frame minus a 96 px margin, text boxes of different elements do not overlap (unless deliberately layered), and no element overflows its container;
-   - **liveness**: build a cheap signature of state (rounded transforms and opacities of tracked elements, plus a counter your canvas or WebGL drawing increments); if it is unchanged for more than 0.4 s, report `STATIC`;
-   - **HUD**: no element text matching a timecode (`\d+:\d\d`), a scene or beat number, or a project tag.
-3. **`check_scene`** with `durationSeconds: 90` and explicit ascending timestamps about every 4 s up to 89, plus each scene boundary +/- 0.3 s. Read the visible text: only the expected text should be on screen, nothing left over from the previous scene, no HUD strings, no empty frames. Fix, then check once more. **At most 2 fix passes**: every pass resends the entire HTML.
-4. **Self-audit before rendering**:
-   1. Does every scene obey the World Bible?
-   2. 15-20 scenes, 2-8 s each, summing to 90 s?
-   3. At least 8 diagram or infographic scenes, alive after they build?
-   4. At least a third in 3D, or flat on purpose?
-   5. Every layer, including the background and the end card, moving on every frame?
-   6. Visible cause and effect between elements?
-   7. No HUD, no invented facts, no strobing?
-   8. Data honest, fonts as specified, text legible and fitted?
-   9. Would the swap-the-logo test fail? (It must.)
+1. Build the calibration page (Appendix F) and call `render_video` once with it: `durationSeconds: 3`, `fps: 30`, and a `jobId` equal to your job id plus `cal` (it must differ from the final id). In the result read `renderSeconds` and `frames`: **M = renderSeconds / frames**, seconds per frame. The page is deliberately heavy (150 animated nodes, a full-frame canvas, a small SVG filter, a quarter-size shader layer). Pieces measured on a fast local machine suggest about 0.15-0.25 s for it.
+2. If the calibration render fails or reports a WebGL error, treat the machine as tier C.
+3. Choose a tier and obey it:
+   - **Tier A (M at most 0.33 s)**: everything in this brief, the film averaging at most about 0.25 s per frame. 30 fps.
+   - **Tier B (M up to 0.9 s)**: no WebGL canvas larger than 480x270 and none on screen for more than 15 s in total; light or medium shaders only, at scale 0.25; Three.js only for a small hero object, otherwise CSS3D; at most 100 animated DOM nodes; canvas buffers at most 480x270; SVG filters only under 300x200 px. 30 fps.
+   - **Tier C (M above 0.9 s, or calibration failed)**: no WebGL, no SVG filters, no shader layers; canvas buffers at most 480x270; at most 80 animated DOM nodes; 24 fps; HTML at most 80 KB. Build depth with CSS 3D transforms, gradients, masks and SVG shapes. The film must still be alive and beautiful: the limit is cost, not quality.
+4. Before the final render, estimate the render time: frames (2,700 at 30 fps, 2,160 at 24 fps) times your honest guess of the film's average cost per frame, which should sit clearly below M in tiers B and C. If that is more than about 30 minutes, drop a tier now.
+
+## 8. QA protocol (short on purpose)
+
+1. **Do not probe anything on the verified list**: `gsap@3.13.0` and its 6 plugins, `d3@7.9.0`, `matter-js@0.20.0`, `three@0.170.0`, Fontshare Satoshi, and the Google fonts in 6b. Probe with one tiny `check_scene` page (Appendix B) only for something not on that list. If WebGL2 fails, use CSS3D instead of Three.js.
+2. **In-page watchdog** inside your rAF loop (no timers): every 250 ms of `t`, call `console.error('QA t=...: ...')` once per distinct issue, for critical problems only: liveness (`STATIC` when your state signature is unchanged for more than 1 s), any text box entirely outside the frame, and HUD text (a timecode `\d+:\d\d`, a scene or beat number, a project tag).
+3. **One `check_scene` call** with `durationSeconds: 90` and about 15 ascending timestamps up to 89. It runs every tick up to the last timestamp, so never call it more than once or twice.
+4. **Read the result and fix once**, and only for: JavaScript errors, failed loads, HUD text, empty frames, missing text. Ignore everything else. Re-check only if you fixed a JavaScript error, with timestamps up to the last scene you changed.
+5. Render.
 
 ## 9. Delivery
 
-Call `render_video` exactly once with the final HTML, `durationSeconds: 90`, `fps: 30`, and `jobId` copied exactly from the JOB block. Reply with the workspace path on its own line, then one sentence on what the video says. If the render fails twice, say what failed in plain words.
+Call `render_video` once with the final HTML, `durationSeconds: 90`, `fps` from your tier (30 for A and B, 24 for C), and `jobId` copied exactly from the JOB block. If it fails, drop one tier, simplify, render once more, then stop. Reply with the workspace path on its own line, then one sentence on what the video says.
 
 ---
 
 ## Appendix A: the kit (tested; paste at the top of your page script)
 
-Pure helpers, deterministic, no DOM. Use `rng(seed)` for randomness, `makeNoise(seed)` for organic drift, `seg(t, a, b)` for progress inside a time window, `ease`, `bez`, `spring` for motion, `breath` and `beat` for the world pulse, `shake` for impacts, `wander` for idle life.
+Pure helpers, deterministic, no DOM. `rng(seed)` for randomness, `makeNoise(seed)` for organic drift, `seg(t, a, b)` for progress inside a time window, `ease`, `bez`, `spring` for motion, `breath` and `beat` for the world pulse, `shake` for impacts, `wander` for idle life, `isFrameTick(t, fps)` to draw heavy layers once per frame.
 
 ```js
 /* KIT: deterministic helpers. Every value is a pure function of time t (ms) and seeds.
@@ -321,29 +295,32 @@ function shake(t, t0, amp, durMs, n, freq = 0.03) {
 }
 /* idle life: slow organic wander for any value. a = amplitude, f = cycles per second */
 const wander = (n, t, a, f = 0.25, off = 0) => n(t / 1000 * f, off, 0) * a;
-if (typeof module !== 'undefined') module.exports = { TAU, clamp, lerp, remap, seg, smooth, rng, makeNoise, ease, bez, spring, breath, beat, shake, wander };
+/* true only on the tick whose state gets captured (a frame boundary). Update DOM and state on every tick, but draw WebGL and big canvases only when this is true: the other tick is never captured, so skipping it saves its draw cost with no visual change. */
+const isFrameTick = (t, fps = 30) => { const f = t * fps / 1000; return Math.abs(f - Math.round(f)) < 1e-6; };
+if (typeof module !== 'undefined') module.exports = { TAU, clamp, lerp, remap, seg, smooth, rng, makeNoise, ease, bez, spring, breath, beat, shake, wander, isFrameTick };
 ```
 
-## Appendix B: probe page skeleton
+## Appendix B: probe page skeleton (tested variant: `defer` plus `DOMContentLoaded`)
 
-Pass this (extended with the libraries you plan to use) to `check_scene` before writing the film. It prints results as visible text so the tool can read them.
+For anything not on the verified list: one tiny `check_scene` page that prints a status line per library as visible text.
 
 ```html
 <!doctype html><html><head><meta charset="utf-8">
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
-<!-- add one <script src> per plugin or library you plan to use, and one log line each -->
+<script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<!-- one <script defer src> per library you plan to use -->
 </head><body style="margin:0;background:#000;color:#fff;font:22px monospace">
 <pre id="o"></pre>
 <script>
-const o = document.getElementById('o'), log = (s) => { o.textContent += s + '\n'; };
-log('gsap: ' + typeof gsap);
-try { const g = document.createElement('canvas').getContext('webgl2'); log('webgl2: ' + (g ? g.getParameter(g.VERSION) : 'NO')); } catch (e) { log('webgl2: ERROR'); }
-document.fonts.ready.then(() => log('fonts: ready'));
-// for each <img> planned: log(src + ' ' + img.naturalWidth)
+document.addEventListener('DOMContentLoaded', () => {
+  const o = document.getElementById('o'), log = (s) => { o.textContent += s + '\n'; };
+  log('gsap: ' + typeof gsap);
+  try { const g = document.createElement('canvas').getContext('webgl2'); log('webgl2: ' + (g ? g.getParameter(g.VERSION) : 'NO')); } catch (e) { log('webgl2: ERROR'); }
+  document.fonts.ready.then(() => log('fonts: ready'));
+});
 </script></body></html>
 ```
 
-## Appendix C: Three.js scaffold (untested through this pipeline; verify with the probe and one `check_scene` frame)
+## Appendix C: Three.js scaffold (tested through this pipeline: WebGL2, non-blank, deterministic)
 
 Use a classic script for your main timeline and a module script for Three.js. The module exposes a frame function; the main loop calls it with `t`. If Three.js fails to load, the main loop simply skips it.
 
@@ -352,24 +329,24 @@ Use a classic script for your main timeline and a module script for Three.js. Th
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
-const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
 R.setPixelRatio(1); R.setSize(1920, 1080); document.getElementById('gl').appendChild(R.domElement);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 100);
 // build geometry and lights here; keep triangle count modest; no shadows
 window.__three = { frame(t) { /* set every transform, uniform and camera pose from t (ms) */ R.render(scene, cam); } };
+window.__three.frame(0); // frame 0 is captured before any rAF tick
 </script>
-<!-- in the main rAF loop:  if (window.__three) window.__three.frame(t); -->
+<!-- in the main rAF loop:  if (window.__three && isFrameTick(t, fps)) window.__three.frame(t); -->
 ```
 
-Budget tip (not part of the tested scaffold): when no Three.js scene is showing, set `#gl` to `display:none` and skip `R.render`; size the canvas to the 3D region when it is not full-bleed.
+Budget tips (tested as variants): at half cost, use `R.setSize(960, 540, false)` and give the canvas CSS `width:1920px;height:1080px` (about 0.12 s per frame instead of 0.23 s). When no Three.js scene is showing, set `#gl` to `display:none` and skip `R.render`. `preserveDrawingBuffer` true or false gives identical frames; false avoids the GPU-stall warning.
 
 ## Appendix D: shader kit (tested)
 
-Paste `PRELUDE`, `LIB`, `MAIN` and `shaderLayer`, plus only the effect strings you use. Usage: `const L = shaderLayer(canvas, EFFECTS.flow, { scale: 0.25 }); L.draw(t / 1000, { seed: 3, colors: [[.05,.08,.16],[.1,.3,.55],[.95,.45,.2],[.9,.95,1]] });` inside your rAF loop. For overlays pass `{ alpha: true }` and set the canvas `mix-blend-mode`. Texture effects: `L.texture(canvas2d)` then `L.draw(t / 1000, { p: [amount] })`.
+Paste `PRELUDE`, `LIB`, `MAIN` and `shaderLayer`, plus only the effect strings you use. Usage: `const L = shaderLayer(canvas, EFFECTS.flow, { scale: 0.25 }); L.draw(t / 1000, { seed: 3, colors: [[.05,.08,.16],[.1,.3,.55],[.95,.45,.2],[.9,.95,1]] });`, only when `isFrameTick(t, fps)`. Overlays pass `{ alpha: true }` and set the canvas `mix-blend-mode` (verified: `soft-light` grain over DOM text keeps the text readable). `preserveDrawingBuffer` is off by default (`opts.preserve` turns it on). Texture effects: `L.texture(canvas2d)` then `L.draw(t / 1000, { p: [amount] })`.
 
 ```js
-/* SHADERKIT: GLSL ES 1.00 (runs in WebGL1 and WebGL2). Every effect is a pure function of T (seconds), SEED and uniforms.
-   No accumulation, no feedback: frame N depends only on its inputs, so seeks and re-renders are identical. */
+/* SHADERKIT: GLSL ES 1.00 (WebGL1 and WebGL2). Every effect is a pure function of T (seconds), SEED and uniforms. */
 const PRELUDE = `uniform vec2 R; uniform float T; uniform float SEED; uniform vec3 C0; uniform vec3 C1; uniform vec3 C2; uniform vec3 C3; uniform vec4 P; uniform sampler2D TEX;
 #define PI 3.14159265359
 #define TAU 6.28318530718
@@ -405,8 +382,7 @@ float vor(vec2 p,out vec2 cell){
 const MAIN = `
 void main(){ vec2 uv=gl_FragCoord.xy/R; vec2 p=(gl_FragCoord.xy-.5*R)/R.y; gl_FragColor=shade(uv,p); }
 `;
-/* Each effect defines: vec4 shade(vec2 uv, vec2 p). uv is 0..1, p is centred and aspect-corrected (y spans -.5..+.5).
-   C0..C3 = your palette (0..1 rgb). P = 4 free floats. Return PREMULTIPLIED rgba when the layer is an overlay (alpha:true). */
+/* Each effect defines vec4 shade(vec2 uv, vec2 p): uv 0..1, p centred and aspect-corrected. C0..C3 palette, P four floats. Overlays return PREMULTIPLIED rgba. */
 const EFFECTS = {
 flow: `vec4 shade(vec2 uv,vec2 p){ float t=T*.05; vec2 q=warp(p*1.2,t); float n=fbm(q*1.3+t)*.5+.5; float m=fbm(q*2.+3.)*.5+.5;
   vec3 col=mix(C0,C1,smoothstep(.2,.7,n)); col=mix(col,C2,smoothstep(.55,.95,m)*.6); col+=C3*pow(clamp(n,0.,1.),4.)*.35; return vec4(col,1.); }`,
@@ -433,17 +409,6 @@ kaleido: `vec4 shade(vec2 uv,vec2 p){ float a=atan(p.y,p.x), r=length(p); float 
   float n=fbm(q*3.+vec2(T*.05,0.))*.5+.5; return vec4(mix(mix(C0,C1,n),mix(C2,C3,n),smoothstep(.3,.8,n)),1.); }`,
 halftone: `vec4 shade(vec2 uv,vec2 p){ float n=fbm(p*1.4+vec2(T*.04,0.))*.5+.5; vec2 f=fract(rot(.35)*(gl_FragCoord.xy/(R.y/60.)))-.5;
   float m=1.-smoothstep(n*.48-.04,n*.48+.04,length(f)); return vec4(mix(C0,C1,m),1.); }`,
-raymarch: `float map(vec3 p){ float d=p.y+.6;
-  for(int i=0;i<3;i++){ float fi=float(i); vec3 c=vec3(sin(T*.4+fi*2.)*.9,.1+.2*sin(T*.6+fi),cos(T*.33+fi*1.7)*.5); d=smin(d,length(p-c)-.45,.5); }
-  return d; }
-vec4 shade(vec2 uv,vec2 p){ vec3 ro=vec3(0.,.4,-3.), rd=normalize(vec3(p,1.6)); float t=0.; float hit=0.;
-  for(int i=0;i<40;i++){ float d=map(ro+rd*t); if(d<.002){ hit=1.; break; } t+=d; if(t>8.) break; }
-  vec3 col=mix(C0,C1,uv.y);
-  if(hit>.5){ vec3 pos=ro+rd*t; vec2 e=vec2(.003,0.);
-    vec3 n=normalize(vec3(map(pos+e.xyy)-map(pos-e.xyy),map(pos+e.yxy)-map(pos-e.yxy),map(pos+e.yyx)-map(pos-e.yyx)));
-    float l=clamp(dot(n,normalize(vec3(.5,.8,-.4))),0.,1.); float fr=pow(1.-clamp(dot(n,-rd),0.,1.),3.);
-    col=mix(C2,C3,l)+C3*fr*.5; col=mix(col,C1,1.-exp(-t*.08)); }
-  return vec4(col,1.); }`,
 /* overlays: use with alpha:true and CSS mix-blend-mode */
 rays: `vec4 shade(vec2 uv,vec2 p){ vec2 d=p-P.xy; float r=length(d), a=atan(d.y,d.x); float k=gnoise(vec2(a*5.,T*.15))*.5+.5;
   k=pow(k,3.)*exp(-r*1.4); return vec4(C0*k,k); }`,
@@ -458,12 +423,12 @@ dissolve: `vec4 shade(vec2 uv,vec2 p){ vec4 s=texture2D(TEX,uv); float n=fbm(p*3
   return vec4(s.rgb*keep+C0*edge*s.a,s.a*max(keep,edge)); }`,
 pixelate: `vec4 shade(vec2 uv,vec2 p){ float cells=mix(24.,1920.,P.x*P.x); vec2 u2=(floor(uv*cells)+.5)/cells; return texture2D(TEX,u2); }`,
 };
-/* RUNNER: one full-screen triangle. scale<1 renders small and lets CSS upscale (cheap for soft fields). Returns null if WebGL is unavailable. */
+/* RUNNER: scale<1 renders small and CSS upscales it. Returns null without WebGL. */
 function shaderLayer(canvas, shadeSrc, opts = {}) {
   const sc = opts.scale || 1, W = Math.round(1920 * sc), H = Math.round(1080 * sc);
   canvas.width = W; canvas.height = H;
   if (canvas.style) { canvas.style.width = '1920px'; canvas.style.height = '1080px'; }
-  const attr = { preserveDrawingBuffer: true, antialias: false, alpha: !!opts.alpha, premultipliedAlpha: true };
+  const attr = { preserveDrawingBuffer: !!opts.preserve, antialias: false, alpha: !!opts.alpha, premultipliedAlpha: true };  // false: identical frames, no GPU-stall warning
   const gl = canvas.getContext('webgl2', attr) || canvas.getContext('webgl', attr);
   if (!gl) return null;
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
@@ -502,12 +467,10 @@ if (typeof module !== 'undefined') module.exports = { PRELUDE, LIB, MAIN, EFFECT
 
 ## Appendix E: 3D material shaders for Three.js (tested)
 
-Use as `new THREE.ShaderMaterial({ vertexShader: MATERIALS.organic.vertex, fragmentShader: MATERIALS.organic.fragment, uniforms: { uTime: { value: 0 }, uAmp: { value: 0.35 }, uC0: { value: new THREE.Color(...) }, ... } })` and set the uniforms from `t` each frame. Dissolve needs `discard`, which ShaderMaterial supports.
+Use as `new THREE.ShaderMaterial({ vertexShader: MATERIALS.organic.vertex, fragmentShader: MATERIALS.organic.fragment, uniforms: { uTime: { value: 0 }, uAmp: { value: 0.35 }, uC0: { value: new THREE.Color(...) }, ... } })` and set the uniforms from `t` each frame.
 
 ```js
-/* 3D MATERIAL SHADERS for THREE.ShaderMaterial (GLSL ES 1.00 style; three converts it for WebGL2).
-   They use only three's built-ins: position, normal, modelViewMatrix, projectionMatrix, normalMatrix.
-   Set uniforms from t every frame (uTime, uK ...). Displacement does not recompute normals: fine for soft organic motion. */
+/* 3D MATERIALS for THREE.ShaderMaterial (GLSL ES 1.00 style). They use only three's built-ins. Set uniforms from t every frame. */
 const NOISE3 = `float h31(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 float vn(vec3 p){ vec3 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);
   return mix(mix(mix(h31(i),h31(i+vec3(1.,0.,0.)),u.x),mix(h31(i+vec3(0.,1.,0.)),h31(i+vec3(1.,1.,0.)),u.x),u.y),
@@ -542,4 +505,41 @@ void main(){ float n=vn(vPos*3.); float k=uK*1.1-.05; if(n<k) discard; float edg
 },
 };
 if (typeof module !== 'undefined') module.exports = { MATERIALS };
+```
+
+## Appendix F: calibration page (script tested in Node with a stub DOM and a real WebGL context)
+
+Build the page by pasting `isFrameTick` (Appendix A) and `PRELUDE`, `LIB`, `MAIN`, `shaderLayer` and `EFFECTS` (Appendix D) at the marked line, then pass it to `render_video` as described in section 7a. Do not change it: the tier thresholds assume exactly this workload.
+
+```html
+<!doctype html><html><head><meta charset="utf-8">
+<style>body{margin:0;width:1920px;height:1080px;overflow:hidden;position:relative;background:#101418}
+.n{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:8px;background:#3a7bd5}
+canvas{position:absolute;left:0;top:0;width:1920px;height:1080px}</style></head><body>
+<canvas id="cv"></canvas><canvas id="gl"></canvas>
+<svg style="position:absolute;left:100px;top:100px" width="220" height="110"><filter id="f"><feTurbulence id="ft" baseFrequency="0.02" numOctaves="2"/></filter><rect width="220" height="110" filter="url(#f)"/></svg>
+<script>
+/* paste here: isFrameTick, PRELUDE, LIB, MAIN, shaderLayer, EFFECTS */
+document.addEventListener('DOMContentLoaded', () => {
+  const fps = 30, nodes = [];
+  for (let i = 0; i < 150; i++) { const d = document.createElement('div'); d.className = 'n'; document.body.appendChild(d); nodes.push(d); }
+  const cv = document.getElementById('cv'); cv.width = 1920; cv.height = 1080; const cx = cv.getContext('2d');
+  const off = document.createElement('canvas'); off.width = 480; off.height = 270;
+  const ox = off.getContext('2d'), img = ox.createImageData(480, 270);
+  let L = null;
+  try { L = shaderLayer(document.getElementById('gl'), EFFECTS.flow, { scale: 0.25 }); } catch (e) { console.error('CAL: webgl failed ' + e.message); }
+  const ft = document.getElementById('ft'), cols = [[.05, .08, .16], [.1, .3, .55], [.95, .45, .2], [.9, .95, 1]];
+  const frame = (t, draw) => {
+    for (let i = 0; i < 150; i++) nodes[i].style.transform = 'translate(' + (200 + (i % 15) * 110 + Math.sin(t / 700 + i) * 30) + 'px,' + (150 + Math.floor(i / 15) * 80 + Math.cos(t / 900 + i) * 20) + 'px) rotate(' + (t / 20 + i) + 'deg)';
+    if (!draw) return;
+    const d = img.data;
+    for (let y = 0; y < 270; y++) for (let x = 0; x < 480; x++) { const v = 128 + 127 * Math.sin(x * 0.05 + t / 600) * Math.sin(y * 0.07 - t / 800), k = (y * 480 + x) * 4; d[k] = v; d[k + 1] = v * 0.6; d[k + 2] = 255 - v; d[k + 3] = 255; }
+    ox.putImageData(img, 0, 0); cx.drawImage(off, 0, 0, 1920, 1080);
+    ft.setAttribute('baseFrequency', String(0.02 + 0.005 * Math.sin(t / 1000)));
+    if (L) L.draw(t / 1000, { seed: 1, colors: cols });
+  };
+  frame(0, true);
+  requestAnimationFrame(function loop(t) { frame(t, isFrameTick(t, fps)); requestAnimationFrame(loop); });
+});
+</script></body></html>
 ```
